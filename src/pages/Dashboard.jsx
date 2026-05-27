@@ -3,54 +3,7 @@ import Navbar from "../components/Navbar";
 import Searchbar from "../components/Searchbar";
 import Sidebar from "../components/Sidebar";
 import Timeline from "../components/Timeline";
-
-function normalizeMemoryItems(payload) {
-  const metadataRows = Array.isArray(payload?.metadatas) ? payload.metadatas : [];
-  const documentRows = Array.isArray(payload?.documents) ? payload.documents : [];
-  const idRows = Array.isArray(payload?.ids) ? payload.ids : [];
-
-  const rowCount = Math.max(metadataRows.length, documentRows.length, idRows.length);
-  const items = [];
-
-  for (let rowIndex = 0; rowIndex < rowCount; rowIndex += 1) {
-    const metadataRow = Array.isArray(metadataRows[rowIndex]) ? metadataRows[rowIndex] : metadataRows[rowIndex] ? [metadataRows[rowIndex]] : [];
-    const documentRow = Array.isArray(documentRows[rowIndex]) ? documentRows[rowIndex] : documentRows[rowIndex] ? [documentRows[rowIndex]] : [];
-    const idRow = Array.isArray(idRows[rowIndex]) ? idRows[rowIndex] : idRows[rowIndex] ? [idRows[rowIndex]] : [];
-    const itemCount = Math.max(metadataRow.length, documentRow.length, idRow.length);
-
-    for (let itemIndex = 0; itemIndex < itemCount; itemIndex += 1) {
-      const metadata = metadataRow[itemIndex] || metadataRow[0] || {};
-      const document = documentRow[itemIndex] || documentRow[0] || "";
-      const id = idRow[itemIndex] || idRow[0] || metadata?.url || metadata?.title || `${rowIndex}-${itemIndex}`;
-
-      items.push({
-        id,
-        title: metadata?.title || metadata?.name || id,
-        url: metadata?.url || id,
-        summary: metadata?.summary || metadata?.snippet || document,
-        snippet: metadata?.snippet || document,
-        category: metadata?.category || metadata?.tag || "memory",
-        timestamp: metadata?.timestamp || metadata?.date || metadata?.created_at || metadata?.time,
-        raw: { metadata, document, id },
-      });
-    }
-  }
-
-  if (!items.length && Array.isArray(payload?.metadatas)) {
-    return payload.metadatas.flat().filter(Boolean).map((metadata, index) => ({
-      id: metadata?.url || metadata?.title || index,
-      title: metadata?.title || metadata?.name || `Memory ${index + 1}`,
-      url: metadata?.url || "",
-      summary: metadata?.summary || metadata?.snippet || "",
-      snippet: metadata?.snippet || metadata?.summary || "",
-      category: metadata?.category || metadata?.tag || "memory",
-      timestamp: metadata?.timestamp || metadata?.date || metadata?.created_at || metadata?.time,
-      raw: metadata,
-    }));
-  }
-
-  return items;
-}
+import normalizeMemoryItems from "../utils/normalizeMemoryItems";
 
 function Dashboard() {
 
@@ -111,7 +64,7 @@ function Dashboard() {
     const items = [...history];
 
     if (items.some((item) => item?.timestamp || item?.date)) {
-      return items.sort((left, right) => {
+      const sortedItems = items.toSorted((left, right) => {
         const leftTime = new Date(left?.timestamp || left?.date || 0).getTime();
         const rightTime = new Date(right?.timestamp || right?.date || 0).getTime();
 
@@ -120,10 +73,12 @@ function Dashboard() {
         }
 
         return rightTime - leftTime;
-      }).slice(0, 5);
+      });
+
+      return sortedItems.slice(0, 5);
     }
 
-    return items.reverse().slice(0, 5);
+    return items.toReversed().slice(0, 5);
   }, [history]);
 
   async function handleSearch() {
@@ -196,13 +151,24 @@ function Dashboard() {
                   {visibleItems.map((item, index) => (
                     <div
                       key={item?.id || item?.url || index}
-                      className="rounded-[24px] border border-white/10 bg-white/5 px-4 py-3 backdrop-blur-xl"
+                      className="rounded-3xl border border-white/10 bg-white/5 px-4 py-3 backdrop-blur-xl"
                     >
+                      <div className="space-y-1">
+                        <p className="text-sm font-medium text-white">
+                          {item?.title || item?.url || item?.id || `Result ${index + 1}`}
+                        </p>
+                        {item?.summary ? (
+                          <p className="line-clamp-2 text-xs leading-5 text-slate-300">
+                            {item.summary}
+                          </p>
+                        ) : null}
+                      </div>
+
                       <a
                         href={item?.url || item?.source || item?.id}
                         target="_blank"
                         rel="noreferrer"
-                        className="block break-all text-sm font-medium text-cyan-100 transition hover:text-cyan-50"
+                        className="mt-3 block break-all text-sm font-medium text-cyan-100 transition hover:text-cyan-50"
                       >
                         {item?.url || item?.source || item?.id}
                       </a>
