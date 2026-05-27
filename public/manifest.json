@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "Memory Browser",
+  "version": "1.0",
+
+  "permissions": [
+    "storage",
+    "tabs",
+    "activeTab",
+    "scripting"
+  ],
+
+  "host_permissions": [
+    "<all_urls>"
+  ],
+
+  "background": {
+    "service_worker": "background.js"
+  },
+
+  "action": {
+    "default_popup": "index.html"
+  }
+
+  
+}
